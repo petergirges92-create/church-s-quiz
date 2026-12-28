@@ -6,6 +6,7 @@ use App\Http\Middleware\RequireClientFingerprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,14 +19,24 @@ return Application::configure(basePath: dirname(__DIR__))
             RequireClientFingerprint::class,
         ]);
 
+        // FIX: Railway (and most hosts) terminate SSL at a reverse proxy
+        // and forward plain HTTP internally, adding X-Forwarded-Proto.
+        // Without trusting that proxy, $request->secure() is always false
+        // in production, causing an infinite redirect loop to https://.
+        $middleware->trustProxies(
+            at: '*',
+            headers: Request::HEADER_X_FORWARDED_FOR |
+                     Request::HEADER_X_FORWARDED_HOST |
+                     Request::HEADER_X_FORWARDED_PORT |
+                     Request::HEADER_X_FORWARDED_PROTO |
+                     Request::HEADER_X_FORWARDED_AWS_ELB,
+        );
+
         $middleware->alias([
             'admin.active' => EnsureAdminIsActive::class,
             'maintenance.check' => CheckMaintenanceMode::class,
         ]);
 
-        // FIX: unauthenticated admin requests must redirect to our
-        // hidden admin login route, not the default "login" route
-        // name (which doesn't exist in this project at all).
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
