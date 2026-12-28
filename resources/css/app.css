@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+    font-family: 'Amiri';
+    src: url('../fonts/amiri/Amiri-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Amiri';
+    src: url('../fonts/amiri/Amiri-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Cairo';
+    src: url('../fonts/cairo/Cairo-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Cairo';
+    src: url('../fonts/cairo/Cairo-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Cairo';
+    src: url('../fonts/cairo/Cairo-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: light;
+}
+
+@layer base {
+    html {
+        font-feature-settings: 'ss01';
+    }
+
+    body {
+        @apply bg-parchment text-ink antialiased;
+    }
+
+    ::selection {
+        @apply bg-gold-300/50 text-ink;
+    }
+
+    *:focus-visible {
+        outline: 2px solid theme('colors.gold.500');
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    .btn-primary {
+        @apply inline-flex items-center justify-center rounded-xl bg-gold-500 px-6 py-3 font-bold text-ink shadow-soft transition hover:bg-gold-600 disabled:cursor-not-allowed disabled:opacity-40;
+    }
+
+    .btn-ghost {
+        @apply inline-flex items-center justify-center rounded-xl border border-ink/15 px-5 py-3 font-semibold text-ink transition hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-40;
+    }
+
+    .card {
+        background: #FFFDF7;
+        border-radius: 1.5rem 1.5rem 0.75rem 0.75rem;
+        @apply border border-gold-500/15 p-6 shadow-soft;
+    }
+
+    .input-field {
+        @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink placeholder:text-ink/35 shadow-sm transition focus:border-gold-500 focus:ring-2 focus:ring-gold-500/25;
+    }
+
+    .divider-gold {
+        @apply mx-auto h-[3px] w-12 rounded-full bg-gold-500;
+    }
+}
