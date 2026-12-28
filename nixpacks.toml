@@ -1,0 +1,33 @@
+[phases.setup]
+nixPkgs = [
+    'php82',
+    'php82Extensions.mbstring',
+    'php82Extensions.openssl',
+    'php82Extensions.pdo',
+    'php82Extensions.pdo_mysql',
+    'php82Extensions.tokenizer',
+    'php82Extensions.xml',
+    'php82Extensions.ctype',
+    'php82Extensions.fileinfo',
+    'php82Extensions.bcmath',
+    'php82Extensions.curl',
+    'php82Extensions.zip',
+    'php82Extensions.dom',
+    'php82Packages.composer',
+    'nodejs_20'
+]
+
+[phases.install]
+cmds = [
+    'composer install --no-dev --optimize-autoloader',
+    'npm install'
+]
+
+[phases.build]
+cmds = [
+    'npm run build',
+    'chmod -R 775 storage bootstrap/cache'
+]
+
+[start]
+cmd = 'sh railway-entrypoint.sh'
