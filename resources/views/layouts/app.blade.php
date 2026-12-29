@@ -17,17 +17,17 @@
 <body class="min-h-screen bg-parchment font-sans text-ink antialiased">
 
     <header class="bg-ink">
-        <div class="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
-            <a href="{{ route('home') }}" wire:navigate class="font-serif text-lg font-bold text-gold-400">
+        <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+            <a href="{{ route('home') }}" wire:navigate class="min-w-0 truncate py-1 font-serif text-lg font-bold text-gold-400">
                 {{ config('app.name', 'Church Quiz') }}
             </a>
-            <a href="{{ route('leaderboard') }}" wire:navigate class="text-sm font-semibold text-parchment/80 transition hover:text-gold-400">
+            <a href="{{ route('leaderboard') }}" wire:navigate class="shrink-0 py-2 text-sm font-semibold text-parchment/80 transition hover:text-gold-400">
                 لوحة الصدارة
             </a>
         </div>
     </header>
 
-    <main class="mx-auto max-w-3xl px-4 py-10">
+    <main class="mx-auto max-w-3xl px-4 py-5 sm:py-10">
         {{ $slot }}
     </main>
 

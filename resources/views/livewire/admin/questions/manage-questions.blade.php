@@ -1,5 +1,5 @@
 <div>
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-extrabold text-gray-800">أسئلة: {{ $quiz->title }}</h1>
             <p class="text-sm text-gray-500">{{ $quiz->quiz_date->format('Y-m-d') }}</p>
@@ -22,7 +22,7 @@
                     @error('body') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                         <label class="mb-1 block text-sm font-semibold text-gray-700">مدة السؤال (ثانية)</label>
                         <input type="number" wire:model="time_limit_seconds" class="input-field" placeholder="افتراضي">
@@ -41,7 +41,7 @@
                                 <input type="radio" wire:model="correctOptionIndex" value="{{ $index }}" class="shrink-0">
                                 <input type="text" wire:model="options.{{ $index }}" class="input-field" placeholder="خيار {{ $index + 1 }}">
                                 @if (count($options) > 2)
-                                    <button type="button" wire:click="removeOptionField({{ $index }})" class="shrink-0 text-red-500">✕</button>
+                                    <button type="button" wire:click="removeOptionField({{ $index }})" class="h-11 w-11 shrink-0 text-red-500">✕</button>
                                 @endif
                             </div>
                         @endforeach
@@ -135,7 +135,7 @@
         <div class="divide-y divide-gray-50">
             @foreach ($questions as $question)
                 <div class="py-3" wire:key="q-{{ $question->id }}">
-                    <div class="flex items-start justify-between">
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <p class="font-semibold text-gray-800">{{ $question->sort_order }}. {{ $question->body }}</p>
                             <p class="mt-1 text-xs text-gray-400">
@@ -149,8 +149,8 @@
                                 @endforeach
                             </ul>
                         </div>
-                        <button type="button" wire:click="editQuestion({{ $question->id }})" @click="window.scrollTo({ top: 0, behavior: 'smooth' })" class="ms-auto me-4 shrink-0 text-sm font-semibold text-gold-600">تعديل</button>
-                        <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="هل أنت متأكد؟" class="shrink-0 text-sm font-semibold text-red-600">حذف</button>
+                        <button type="button" wire:click="editQuestion({{ $question->id }})" @click="window.scrollTo({ top: 0, behavior: 'smooth' })" class="min-h-[2.75rem] shrink-0 self-start sm:ms-auto sm:me-4 text-sm font-semibold text-gold-600">تعديل</button>
+                        <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="هل أنت متأكد؟" class="min-h-[2.75rem] shrink-0 self-start text-sm font-semibold text-red-600">حذف</button>
                     </div>
                 </div>
             @endforeach

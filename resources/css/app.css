@@ -35,7 +35,7 @@
 
 @layer components {
     .btn-primary {
-        @apply inline-flex items-center justify-center rounded-xl bg-gold-500 px-6 py-3 font-bold text-ink shadow-soft transition hover:bg-gold-600 disabled:cursor-not-allowed disabled:opacity-40;
+        @apply inline-flex min-h-[2.75rem] touch-manipulation items-center justify-center rounded-xl bg-gold-500 px-6 py-3 font-bold text-ink shadow-soft transition hover:bg-gold-600 disabled:cursor-not-allowed disabled:opacity-40;
     }
 
     .btn-ghost {
@@ -45,11 +45,11 @@
     .card {
         background: #FFFDF7;
         border-radius: 1.5rem 1.5rem 0.75rem 0.75rem;
-        @apply border border-gold-500/15 p-6 shadow-soft;
+        @apply min-w-0 border border-gold-500/15 p-4 shadow-soft sm:p-6;
     }
 
     .input-field {
-        @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink placeholder:text-ink/35 shadow-sm transition focus:border-gold-500 focus:ring-2 focus:ring-gold-500/25;
+        @apply min-h-[2.75rem] w-full min-w-0 rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink placeholder:text-ink/35 shadow-sm transition focus:border-gold-500 focus:ring-2 focus:ring-gold-500/25;
     }
 
     .option {
@@ -63,4 +63,21 @@
     .divider-gold {
         @apply mx-auto h-[3px] w-12 rounded-full bg-gold-500;
     }
+}
+
+/* Phones */
+body { overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+    /* 16px stops iPhone from zooming in when a field is focused */
+    input, select, textarea { font-size: 16px !important; }
+    input[type='checkbox'], input[type='radio'] { width: 1.25rem; height: 1.25rem; }
+
+    /* Each table row becomes a card with labelled lines */
+    .table-cards, .table-cards tbody, .table-cards tr { display: block; }
+    .table-cards thead { display: none; }
+    .table-cards tr { padding: 0.75rem 0; }
+    .table-cards td { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0; }
+    .table-cards td::before { content: attr(data-label); font-weight: 600; opacity: 0.55; }
+    .table-cards td a, .table-cards td button { padding: 0.5rem 0.25rem; }
 }

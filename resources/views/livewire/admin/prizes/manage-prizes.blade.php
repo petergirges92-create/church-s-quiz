@@ -1,5 +1,5 @@
 <div>
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-extrabold text-gray-800">جوائز: {{ $quiz->title }}</h1>
         <a href="{{ route('admin.quizzes') }}" wire:navigate class="font-semibold text-gray-500">العودة للاختبارات</a>
     </div>
@@ -13,7 +13,7 @@
             <h2 class="mb-4 font-bold text-gray-800">{{ $editingId ? 'تعديل الجائزة' : 'إضافة جائزة' }}</h2>
 
             <form wire:submit="save" class="space-y-4">
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                         <label class="mb-1 block text-sm font-semibold text-gray-700">من مركز</label>
                         <input type="number" wire:model="rank_from" class="input-field">
@@ -56,7 +56,7 @@
 
             <div class="space-y-3">
                 @forelse ($prizes as $prize)
-                    <div class="flex items-center justify-between rounded-xl border border-gray-100 p-3" wire:key="prize-{{ $prize->id }}">
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 p-3" wire:key="prize-{{ $prize->id }}">
                         <div class="flex items-center gap-3">
                             @if ($prize->image_path)
                                 <img src="{{ Storage::url($prize->image_path) }}" class="h-12 w-12 rounded-lg object-cover">
@@ -68,9 +68,9 @@
                                 </p>
                             </div>
                         </div>
-                        <div class="flex gap-2">
-                            <button wire:click="edit({{ $prize->id }})" class="text-sm font-semibold text-gray-600">تعديل</button>
-                            <button wire:click="delete({{ $prize->id }})" wire:confirm="هل أنت متأكد؟" class="text-sm font-semibold text-red-600">حذف</button>
+                        <div class="flex gap-4">
+                            <button wire:click="edit({{ $prize->id }})" class="min-h-[2.75rem] px-2 text-sm font-semibold text-gray-600">تعديل</button>
+                            <button wire:click="delete({{ $prize->id }})" wire:confirm="هل أنت متأكد؟" class="min-h-[2.75rem] px-2 text-sm font-semibold text-red-600">حذف</button>
                         </div>
                     </div>
                 @empty

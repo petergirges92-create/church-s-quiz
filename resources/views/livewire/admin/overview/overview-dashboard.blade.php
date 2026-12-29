@@ -7,7 +7,7 @@
             <a href="{{ route('admin.quizzes') }}" wire:navigate class="font-semibold text-gold-600">إنشاء اختبار جديد</a>
         </div>
     @else
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div class="card">
                 <p class="text-xs font-semibold text-gray-400">عدد المشاركين اليوم</p>
                 <p class="mt-2 text-3xl font-extrabold text-gold-600">{{ $playersToday }}</p>

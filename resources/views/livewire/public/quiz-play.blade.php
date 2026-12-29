@@ -84,7 +84,7 @@
             </div>
 
             <div class="card mt-3">
-                <h2 class="text-center text-xl font-bold leading-relaxed text-ink">{{ $currentQuestion['body'] }}</h2>
+                <h2 class="text-center text-lg font-bold leading-relaxed sm:text-xl text-ink">{{ $currentQuestion['body'] }}</h2>
 
                 <div class="mt-6 space-y-3">
                     @foreach ($currentQuestion['options'] as $option)

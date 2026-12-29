@@ -12,7 +12,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="flex min-h-screen items-center justify-center bg-ink font-sans antialiased">
+<body class="flex min-h-screen items-center justify-center bg-ink py-6 font-sans antialiased">
     <div class="w-full max-w-sm px-4">
         <div class="mb-6 text-center">
             <span class="font-serif text-2xl font-bold text-gold-400">{{ config('app.name', 'Church Quiz') }}</span>

@@ -40,7 +40,7 @@
                     <div class="mt-5">
                         @if (isset($playedAttempts[$quiz->id]))
                             @php $attempt = $playedAttempts[$quiz->id]; @endphp
-                            <div class="flex items-center justify-between rounded-xl bg-sage/10 px-4 py-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sage/10 px-4 py-3">
                                 <span class="text-sm font-semibold text-ink">شاركت بالفعل في هذا الاختبار</span>
                                 <span class="font-serif font-bold text-ink">{{ $attempt->score }} نقطة</span>
                             </div>

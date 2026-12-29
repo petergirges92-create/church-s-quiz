@@ -13,7 +13,7 @@
                 @error('quiz_title') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                     <label class="mb-1 block text-sm font-semibold text-gray-700">المدة الافتراضية للسؤال (ثانية)</label>
                     <input type="number" wire:model="default_question_seconds" class="input-field">
