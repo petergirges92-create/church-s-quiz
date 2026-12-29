@@ -7,20 +7,22 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Services\QuizEngineService;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
 class QuizPlay extends Component
 {
     public Quiz $quiz;
+    #[Locked]
     public ?int $attemptId = null;
 
+    #[Locked]
     public ?array $currentQuestion = null;
 
     public bool $needsFingerprint = true;
     public bool $quizFinished = false;
-    public bool $answerLocked = false;
 
     public function mount(Quiz $quiz): void
     {
@@ -49,6 +51,14 @@ class QuizPlay extends Component
     public function initializeAttempt(string $clientFingerprint, QuizEngineService $engine): void
     {
         if (! $this->needsFingerprint) {
+            return;
+        }
+
+        // The first response may have been lost on a slow network.
+        if ($id = session('attempt_id_for_quiz_' . $this->quiz->id)) {
+            $this->attemptId = $id;
+            $this->needsFingerprint = false;
+            $this->loadCurrentQuestion();
             return;
         }
 
@@ -91,48 +101,28 @@ class QuizPlay extends Component
         }
 
         $this->currentQuestion = $payload;
-        $this->answerLocked = false;
     }
 
-    // FIX: now accepts the selected option id directly from the frontend
-    // (Alpine sends it via $wire.call('submitAnswer', selected)).
-    public function submitAnswer(?int $selectedOptionId, QuizEngineService $engine): void
+    #[Renderless]
+    public function saveSelection(int $questionId, int $optionId, QuizEngineService $engine): bool
     {
-        if ($this->answerLocked || ! $this->currentQuestion) {
+        $attempt = $this->getAttempt();
+
+        return $attempt !== null && $engine->saveSelection($attempt, $questionId, $optionId);
+    }
+
+    // Safe to repeat: a retry for an earlier question changes nothing.
+    public function submitAnswer(int $questionId, ?int $selectedOptionId, QuizEngineService $engine): void
+    {
+        if (($this->currentQuestion['question_id'] ?? null) !== $questionId) {
             return;
         }
 
-        $this->answerLocked = true;
-
         $attempt = $this->getAttempt();
 
-        $engine->submitAnswer(
-            $attempt,
-            $this->currentQuestion['question_id'],
-            ['option_id' => $selectedOptionId]
-        );
-
-        $this->loadCurrentQuestion();
-    }
-
-    // FIX: same here — receives the selection (or null if none was made
-    // before the timer ran out) directly as an argument.
-    #[On('timer-expired')]
-    public function onTimerExpired(?int $selectedOptionId, QuizEngineService $engine): void
-    {
-        if ($this->answerLocked || ! $this->currentQuestion) {
-            return;
+        if ($attempt) {
+            $engine->submitAnswer($attempt, $questionId, ['option_id' => $selectedOptionId]);
         }
-
-        $this->answerLocked = true;
-
-        $attempt = $this->getAttempt();
-
-        $engine->submitAnswer(
-            $attempt,
-            $this->currentQuestion['question_id'],
-            ['option_id' => $selectedOptionId]
-        );
 
         $this->loadCurrentQuestion();
     }

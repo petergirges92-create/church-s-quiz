@@ -1,4 +1,4 @@
-<div wire:poll.3s="poll">
+<div wire:poll.10s.visible>
     <div class="flex items-center justify-between gap-4">
         <h1 class="font-serif text-2xl font-bold text-ink">لوحة الصدارة</h1>
         <input type="date" wire:model.live="selectedDate" class="input-field w-auto" max="{{ today()->toDateString() }}">

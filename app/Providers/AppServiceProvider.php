@@ -27,16 +27,17 @@ class AppServiceProvider extends ServiceProvider
                 });
         });
 
+        // Everyone on the church Wi-Fi shares one IP.
         // FIX: raised from 60 to accommodate continuous polling (home page
         // now polls every 3s ≈ 20 req/min per browser; several users on
         // the same network/IP need enough headroom).
         RateLimiter::for('quiz-play', function ($request) {
-            return Limit::perMinute(200)->by($request->ip());
+            return Limit::perMinute(3000)->by($request->ip());
         });
 
         // FIX: raised from 30 to accommodate the leaderboard's 3-second polling.
         RateLimiter::for('leaderboard', function ($request) {
-            return Limit::perMinute(300)->by($request->ip());
+            return Limit::perMinute(3000)->by($request->ip());
         });
     }
 }

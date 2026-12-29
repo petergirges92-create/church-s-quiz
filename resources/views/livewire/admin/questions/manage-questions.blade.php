@@ -13,7 +13,7 @@
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div class="card">
-            <h2 class="mb-4 font-bold text-gray-800">إضافة سؤال يدويًا</h2>
+            <h2 class="mb-4 font-bold text-gray-800">{{ $editingId ? 'تعديل السؤال' : 'إضافة سؤال يدويًا' }}</h2>
 
             <form wire:submit="addManualQuestion" class="space-y-4">
                 <div>
@@ -58,7 +58,10 @@
                     <textarea wire:model="explanation" rows="2" class="input-field"></textarea>
                 </div>
 
-                <button type="submit" class="btn-primary w-full">إضافة السؤال</button>
+                <button type="submit" class="btn-primary w-full">{{ $editingId ? 'حفظ التعديل' : 'إضافة السؤال' }}</button>
+                @if ($editingId)
+                    <button type="button" wire:click="cancelEdit" class="btn-ghost w-full">إلغاء التعديل</button>
+                @endif
             </form>
         </div>
 
@@ -116,6 +119,16 @@
         </div>
     </div>
 
+    <div class="card mt-6" x-data="{ copied: false }">
+        <button type="button" wire:click="exportJson" class="btn-ghost">تصدير أسئلة الاختبار JSON</button>
+        @if ($exportText !== '')
+            <textarea x-ref="export" readonly rows="8" dir="ltr" class="input-field mt-3 font-mono text-xs">{{ $exportText }}</textarea>
+            <button type="button" class="btn-primary mt-3"
+                @click="navigator.clipboard.writeText($refs.export.value).then(() => copied = true)"
+                x-text="copied ? 'تم النسخ' : 'نسخ'"></button>
+        @endif
+    </div>
+
     <div class="card mt-6">
         <h2 class="mb-4 font-bold text-gray-800">الأسئلة الحالية ({{ $questions->count() }})</h2>
 
@@ -136,6 +149,7 @@
                                 @endforeach
                             </ul>
                         </div>
+                        <button type="button" wire:click="editQuestion({{ $question->id }})" @click="window.scrollTo({ top: 0, behavior: 'smooth' })" class="ms-auto me-4 shrink-0 text-sm font-semibold text-gold-600">تعديل</button>
                         <button wire:click="deleteQuestion({{ $question->id }})" wire:confirm="هل أنت متأكد؟" class="shrink-0 text-sm font-semibold text-red-600">حذف</button>
                     </div>
                 </div>

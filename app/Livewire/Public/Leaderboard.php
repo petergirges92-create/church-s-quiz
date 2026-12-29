@@ -4,7 +4,6 @@ namespace App\Livewire\Public;
 
 use App\Services\LeaderboardService;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -12,26 +11,14 @@ use Livewire\Component;
 class Leaderboard extends Component
 {
     public string $selectedDate;
-    public ?Collection $data = null;
 
-    public function mount(LeaderboardService $leaderboardService, ?string $date = null): void
+    public function mount(?string $date = null): void
     {
         $this->selectedDate = $date ?: today()->toDateString();
-        $this->loadData($leaderboardService);
     }
 
-    public function updatedSelectedDate(LeaderboardService $leaderboardService): void
-    {
-        $this->loadData($leaderboardService);
-    }
-
-    // ADD: called by wire:poll every 3 seconds to refresh scores live.
-    public function poll(LeaderboardService $leaderboardService): void
-    {
-        $this->loadData($leaderboardService);
-    }
-
-    private function loadData(LeaderboardService $leaderboardService): void
+    // The data is passed to the view, so it is not sent back and forth in the Livewire snapshot.
+    public function render(LeaderboardService $leaderboardService)
     {
         try {
             $date = Carbon::parse($this->selectedDate);
@@ -40,11 +27,6 @@ class Leaderboard extends Component
             $this->selectedDate = $date->toDateString();
         }
 
-        $this->data = $leaderboardService->forDate($date);
-    }
-
-    public function render()
-    {
-        return view('livewire.public.leaderboard');
+        return view('livewire.public.leaderboard', ['data' => $leaderboardService->forDate($date)]);
     }
 }

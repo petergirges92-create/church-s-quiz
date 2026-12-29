@@ -32,16 +32,22 @@ class LeaderboardService
      */
     public function forDate(Carbon $date, int $limit = 50): Collection
     {
-        $quizzes = Quiz::query()
-            ->whereDate('quiz_date', $date->toDateString())
-            ->orderBy('id')
-            ->get();
+        // Shared by all viewers: fresh for 5s, then refreshed once in the background.
+        $boards = Cache::flexible("leaderboard:date:{$date->toDateString()}:{$limit}", [5, 30], function () use ($date, $limit) {
+            return Quiz::query()
+                ->whereDate('quiz_date', $date->toDateString())
+                ->with(['prizes' => fn ($q) => $q->orderBy('rank_from')])
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Quiz $quiz) => [
+                    'quiz' => $quiz,
+                    'players' => $this->topPlayers($quiz, $limit),
+                    'prizes' => $quiz->prizes,
+                ])
+                ->all();
+        });
 
-        return $quizzes->map(fn (Quiz $quiz) => [
-            'quiz' => $quiz,
-            'players' => $this->topPlayers($quiz, $limit),
-            'prizes' => $quiz->prizes()->orderBy('rank_from')->get(),
-        ]);
+        return collect($boards);
     }
 
     public function flushForQuiz(Quiz $quiz): void

@@ -1,4 +1,4 @@
-<div wire:poll.3s="poll">
+<div wire:poll.15s.visible="poll">
     @if ($todaysQuizzes->isEmpty())
         <div class="card text-center">
             <h1 class="font-serif text-2xl font-bold text-ink">لا يوجد اختبار نشط اليوم</h1>

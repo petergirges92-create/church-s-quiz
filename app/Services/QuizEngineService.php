@@ -15,6 +15,12 @@ use Illuminate\Validation\ValidationException;
 
 class QuizEngineService
 {
+    // Extra time for a slow network to deliver the final request.
+    private const NETWORK_ALLOWANCE_MS = 15000;
+
+    // Share of the points a correct answer keeps at the last moment.
+    private const MIN_SPEED_SHARE = 0.5;
+
     public function __construct(
         private DeviceFingerprintService $deviceFingerprintService,
         private SettingsService $settingsService,
@@ -74,7 +80,7 @@ class QuizEngineService
             return null;
         }
 
-        $answeredQuestionIds = $attempt->answers()->pluck('question_id');
+        $answeredQuestionIds = $attempt->answers()->whereNotNull('answered_at')->pluck('question_id');
 
         $question = $attempt->quiz->questions()
             ->whereNotIn('id', $answeredQuestionIds)
@@ -103,6 +109,8 @@ class QuizEngineService
             'time_limit_seconds' => $question->effectiveTimeLimit(),
             'question_started_at' => $answerRow->question_started_at->toIso8601String(),
             'options' => $shuffledOptions,
+            'selected_option_id' => $answerRow->selected_option_id,
+            'remaining_seconds' => (int) max(0, ceil($question->effectiveTimeLimit() - $answerRow->question_started_at->diffInMilliseconds(now()) / 1000)),
             // FIX/ADD: structural progress info (this really is a sequence, so a counter is justified here)
             'question_number' => $answeredQuestionIds->count() + 1,
             'total_questions' => $attempt->quiz->questions()->count(),
@@ -122,6 +130,7 @@ class QuizEngineService
                     ],
                     [
                         'question_started_at' => now(),
+                        'started_ms' => now()->getTimestampMs(),
                     ]
                 );
             });
@@ -170,16 +179,43 @@ class QuizEngineService
                 );
                 $timeLimit = $question->effectiveTimeLimit();
 
-                $isTimedOut = $elapsedMs > ($timeLimit + $gracePeriod) * 1000;
+                $deadlineMs = ($timeLimit + $gracePeriod) * 1000;
+                $draft = $answerRow->selected_option_id;
+                $arrivedLate = $elapsedMs > $deadlineMs + self::NETWORK_ALLOWANCE_MS;
+
+                // A choice saved in time wins over a late or empty final request.
+                if ($draft !== null && ($arrivedLate || ($payload['option_id'] ?? null) === null)) {
+                    $payload['option_id'] = $draft;
+                    $arrivedLate = false;
+                }
+
+                if (($payload['option_id'] ?? null) !== null
+                    && ! $question->options->contains('id', $payload['option_id'])) {
+                    $payload['option_id'] = null;
+                }
+
+                $isTimedOut = $arrivedLate;
 
                 $evaluator = QuestionEvaluatorFactory::make($question->type);
                 $evaluation = $evaluator->evaluate($question, $payload, $isTimedOut);
+
+                // Speed counts up to the moment the final choice reached the server.
+                $startedMs = $answerRow->started_ms ?? $answerRow->question_started_at->getTimestampMs();
+                $sameAsDraft = $draft !== null && $evaluation['selected_option_id'] === (int) $draft;
+                $chosenMs = $sameAsDraft && $answerRow->selected_ms ? $answerRow->selected_ms : now()->getTimestampMs();
+                $answerMs = (int) min($timeLimit * 1000, max(0, $chosenMs - $startedMs));
+
+                // Instant correct answer: points x 100. At the deadline: half of that.
+                if ($evaluation['is_correct']) {
+                    $speed = 1 - (1 - self::MIN_SPEED_SHARE) * $answerMs / max(1, $timeLimit * 1000);
+                    $evaluation['points_earned'] = (int) round($question->points * 100 * $speed);
+                }
 
                 $answerRow->update([
                     'selected_option_id' => $evaluation['selected_option_id'],
                     'is_correct' => $evaluation['is_correct'],
                     'points_earned' => $evaluation['points_earned'],
-                    'time_taken_ms' => $elapsedMs,
+                    'time_taken_ms' => $answerMs,
                     'answered_at' => now(),
                 ]);
 
@@ -192,6 +228,31 @@ class QuizEngineService
                 'question_id' => 'النظام مشغول، يرجى المحاولة مرة أخرى خلال لحظات.',
             ]);
         }
+    }
+
+    /** Stores the tapped option before it is confirmed. */
+    public function saveSelection(QuizAttempt $attempt, int $questionId, int $optionId): bool
+    {
+        $row = $attempt->answers()->where('question_id', $questionId)->whereNull('answered_at')->first();
+        $question = Question::with('options')->find($questionId);
+
+        if (! $row || ! $question || ! $question->options->contains('id', $optionId)) {
+            return false;
+        }
+
+        $grace = (int) $this->settingsService->get('grace_period_seconds', config('quiz.defaults.grace_period_seconds'));
+
+        if ($row->question_started_at->diffInMilliseconds(now()) > ($question->effectiveTimeLimit() + $grace) * 1000) {
+            return false;
+        }
+
+        // Re-sending the same choice (e.g. after reconnecting) keeps its first time.
+        if ((int) $row->selected_option_id === $optionId) {
+            return true;
+        }
+
+        return AttemptAnswer::query()->whereKey($row->id)->whereNull('answered_at')
+            ->update(['selected_option_id' => $optionId, 'selected_ms' => now()->getTimestampMs()]) > 0;
     }
 
     public function completeAttempt(QuizAttempt $attempt): QuizAttempt
@@ -231,17 +292,9 @@ class QuizEngineService
         $totalPoints = (int) $answers->sum('points_earned');
         $totalTimeMs = (int) $answers->sum('time_taken_ms');
 
-        $speedBonusEnabled = $attempt->quiz->speed_bonus_enabled
-            ?? $this->settingsService->get('speed_bonus_enabled', config('quiz.defaults.speed_bonus_enabled'));
-
-        $speedBonus = 0;
-        if ($speedBonusEnabled && $correctCount > 0 && $totalTimeMs > 0) {
-            $speedBonus = (int) max(0, 50 - floor($totalTimeMs / 1000));
-        }
-
         $attempt->update([
             'correct_count' => $correctCount,
-            'score' => $totalPoints + $speedBonus,
+            'score' => $totalPoints,
             'total_time_ms' => $totalTimeMs,
         ]);
     }

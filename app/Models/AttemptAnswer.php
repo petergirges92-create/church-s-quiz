@@ -15,6 +15,8 @@ class AttemptAnswer extends Model
         'points_earned',
         'time_taken_ms',
         'question_started_at',
+        'started_ms',
+        'selected_ms',
         'answered_at',
     ];
 

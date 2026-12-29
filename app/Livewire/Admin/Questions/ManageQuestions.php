@@ -9,6 +9,7 @@ use App\Models\Quiz;
 use App\Services\JsonQuestionImporter;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -18,6 +19,11 @@ class ManageQuestions extends Component
     use WithFileUploads;
 
     public Quiz $quiz;
+
+    #[Locked]
+    public ?int $editingId = null;
+
+    public string $exportText = '';
 
     public string $body = '';
     public ?int $time_limit_seconds = null;
@@ -53,33 +59,79 @@ class ManageQuestions extends Component
         }
 
         DB::transaction(function () {
-            $nextSortOrder = (int) $this->quiz->questions()->max('sort_order') + 1;
-
-            $question = Question::create([
-                'quiz_id' => $this->quiz->id,
-                'type' => QuestionType::MCQ->value,
+            $data = [
                 'body' => $this->body,
                 'time_limit_seconds' => $this->time_limit_seconds,
                 'points' => $this->points,
                 'explanation' => $this->explanation,
-                'sort_order' => $nextSortOrder,
-            ]);
+            ];
 
-            foreach ($this->options as $index => $text) {
-                QuestionOption::create([
-                    'question_id' => $question->id,
+            if ($this->editingId) {
+                $question = $this->quiz->questions()->findOrFail($this->editingId);
+                $question->update($data);
+            } else {
+                $question = Question::create($data + [
+                    'quiz_id' => $this->quiz->id,
+                    'type' => QuestionType::MCQ->value,
+                    'sort_order' => (int) $this->quiz->questions()->max('sort_order') + 1,
+                ]);
+            }
+
+            // Update options in place so past answers stay linked to them.
+            $existing = $question->options()->get()->values();
+
+            foreach (array_values($this->options) as $index => $text) {
+                $option = $existing[$index] ?? new QuestionOption(['question_id' => $question->id]);
+                $option->fill([
                     'option_text' => $text,
                     'is_correct' => $index === (int) $this->correctOptionIndex,
                     'sort_order' => $index,
-                ]);
+                ])->save();
             }
+
+            $existing->slice(count($this->options))->each->delete();
         });
 
-        $this->reset(['body', 'time_limit_seconds', 'explanation', 'correctOptionIndex']);
-        $this->options = ['', '', '', ''];
-        $this->points = 10;
+        $message = $this->editingId ? 'تم حفظ التعديل.' : 'تمت إضافة السؤال.';
+        $this->cancelEdit();
+        session()->flash('success', $message);
+    }
 
-        session()->flash('success', 'تمت إضافة السؤال.');
+    public function editQuestion(int $id): void
+    {
+        $question = $this->quiz->questions()->with('options')->findOrFail($id);
+        $options = $question->options->values();
+
+        $this->resetValidation();
+        $this->editingId = $question->id;
+        $this->body = $question->body;
+        $this->time_limit_seconds = $question->time_limit_seconds;
+        $this->points = $question->points;
+        $this->explanation = $question->explanation;
+        $this->options = $options->pluck('option_text')->all();
+        $this->correctOptionIndex = (int) $options->search(fn ($o) => (bool) $o->is_correct);
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->reset(['editingId', 'body', 'time_limit_seconds', 'points', 'explanation', 'options', 'correctOptionIndex']);
+        $this->resetValidation();
+    }
+
+    // Same format the importer accepts.
+    public function exportJson(): void
+    {
+        $items = $this->quiz->questions()->with('options')->get()->map(fn (Question $q) => [
+            'body' => $q->body,
+            'type' => $q->type->value,
+            'time_limit_seconds' => $q->time_limit_seconds,
+            'points' => $q->points,
+            'explanation' => $q->explanation,
+            'options' => $q->options->pluck('option_text')->values()->all(),
+            'correct_option_index' => (int) $q->options->values()->search(fn ($o) => (bool) $o->is_correct),
+        ]);
+
+        $this->exportText = $items->toJson(JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     }
 
     public function addOptionField(): void
@@ -104,6 +156,10 @@ class ManageQuestions extends Component
     {
         abort_unless($question->quiz_id === $this->quiz->id, 403);
         $question->delete();
+
+        if ($this->editingId === $question->id) {
+            $this->cancelEdit();
+        }
         session()->flash('success', 'تم حذف السؤال.');
     }
 

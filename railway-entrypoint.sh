@@ -24,4 +24,6 @@ php artisan route:cache
 php artisan view:cache
 
 echo "🚀 Starting PHP server..."
-php artisan serve --host=0.0.0.0 --port=$PORT
+# Serve several requests at once (the default is one at a time).
+export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-8}"
+exec php artisan serve --host=0.0.0.0 --port=$PORT --no-reload
