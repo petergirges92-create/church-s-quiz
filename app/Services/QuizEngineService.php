@@ -162,14 +162,15 @@ class QuizEngineService
                     ]);
                 }
 
-                $elapsedSeconds = now()->diffInSeconds($answerRow->question_started_at);
+                // Carbon 3: start->diffInMilliseconds(now) is positive; cast to int for the unsigned column.
+                $elapsedMs = (int) max(0, $answerRow->question_started_at->diffInMilliseconds(now()));
                 $gracePeriod = (int) $this->settingsService->get(
                     'grace_period_seconds',
                     config('quiz.defaults.grace_period_seconds')
                 );
                 $timeLimit = $question->effectiveTimeLimit();
 
-                $isTimedOut = $elapsedSeconds > ($timeLimit + $gracePeriod);
+                $isTimedOut = $elapsedMs > ($timeLimit + $gracePeriod) * 1000;
 
                 $evaluator = QuestionEvaluatorFactory::make($question->type);
                 $evaluation = $evaluator->evaluate($question, $payload, $isTimedOut);
@@ -178,7 +179,7 @@ class QuizEngineService
                     'selected_option_id' => $evaluation['selected_option_id'],
                     'is_correct' => $evaluation['is_correct'],
                     'points_earned' => $evaluation['points_earned'],
-                    'time_taken_ms' => $elapsedSeconds * 1000,
+                    'time_taken_ms' => $elapsedMs,
                     'answered_at' => now(),
                 ]);
 
