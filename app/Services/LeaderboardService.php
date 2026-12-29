@@ -21,6 +21,9 @@ class LeaderboardService
                 ->where('status', AttemptStatus::COMPLETED->value)
                 ->orderByDesc('score')
                 ->orderBy('total_time_ms')
+                // Full ties: whoever finished first keeps the place.
+                ->orderBy('completed_at')
+                ->orderBy('id')
                 ->limit($limit)
                 ->get(['id', 'player_name', 'score', 'correct_count', 'total_time_ms', 'completed_at']);
         });
@@ -32,8 +35,8 @@ class LeaderboardService
      */
     public function forDate(Carbon $date, int $limit = 50): Collection
     {
-        // Shared by all viewers: fresh for 5s, then refreshed once in the background.
-        $boards = Cache::flexible("leaderboard:date:{$date->toDateString()}:{$limit}", [5, 30], function () use ($date, $limit) {
+        // Shared by all viewers for 2 seconds.
+        $boards = Cache::remember("leaderboard:board:{$date->toDateString()}:{$limit}", 2, function () use ($date, $limit) {
             return Quiz::query()
                 ->whereDate('quiz_date', $date->toDateString())
                 ->with(['prizes' => fn ($q) => $q->orderBy('rank_from')])
@@ -52,6 +55,8 @@ class LeaderboardService
 
     public function flushForQuiz(Quiz $quiz): void
     {
+        // increment() does nothing on a missing key with the database store.
+        Cache::add($this->versionKey($quiz), 1);
         Cache::increment($this->versionKey($quiz));
     }
 

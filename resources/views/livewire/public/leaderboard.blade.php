@@ -1,4 +1,4 @@
-<div wire:poll.10s.visible>
+<div wire:poll.3s>
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="font-serif text-2xl font-bold text-ink">لوحة الصدارة</h1>
         <input type="date" wire:model.live="selectedDate" class="input-field w-auto" max="{{ today()->toDateString() }}">
@@ -39,11 +39,27 @@
                     @if ($board['prizes']->isNotEmpty())
                         <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                             @foreach ($board['prizes'] as $prize)
-                                <div class="card text-center">
+                                @php
+                                    $from = max(1, (int) $prize->rank_from);
+                                    $to = max($from, (int) $prize->rank_to);
+                                    $winners = $board['players']->slice($from - 1, $to - $from + 1)->values();
+                                @endphp
+                                <div class="card text-center" wire:key="board-prize-{{ $prize->id }}">
                                     <p class="text-xs text-ink/45">
-                                        المركز {{ $prize->rank_from }}@if($prize->rank_to != $prize->rank_from) - {{ $prize->rank_to }} @endif
+                                        المركز {{ $from }}@if($to != $from) - {{ $to }} @endif
                                     </p>
                                     <p class="mt-1 font-serif font-bold text-ink">{{ $prize->title }}</p>
+
+                                    <div class="mt-3 rounded-xl bg-gold-50 px-3 py-2">
+                                        @if ($winners->isEmpty())
+                                            <p class="text-sm text-ink/45">لم يصل أحد لهذا المركز بعد</p>
+                                        @else
+                                            <p class="text-xs text-ink/55">{{ $selectedDate === today()->toDateString() ? 'من نصيب حاليًا' : 'حصل عليها' }}</p>
+                                            @foreach ($winners as $winner)
+                                                <p class="font-bold text-ink">{{ $winner->player_name }}</p>
+                                            @endforeach
+                                        @endif
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
